@@ -29,13 +29,15 @@
 #      bash cs16-kur.sh --kaldir              kaldır (ayarlara dokunmaz)
 #      bash cs16-kur.sh --yardim
 #
-#  ORİJİNAL OYUN DOSYALARI (Steam'deki CS 1.6'nın "valve" ve "cstrike"
-#  klasörleri) lisans gereği indirilemez, sizin eklemeniz gerekir:
-#    - Betiğin yanına koyarsanız kurulumda otomatik kopyalanır:
-#          cs16-kur.sh
-#          oyun/valve/...
-#          oyun/cstrike/...
-#    - Ya da sonradan:  bash cs16-kur.sh --oyun-ekle /yol/klasor
+#  ORİJİNAL OYUN DOSYALARI ("valve" ve "cstrike" klasörleri) şu sırayla aranır:
+#    1) Betiğin yanındaki klasör:   oyun/valve/...  oyun/cstrike/...
+#    2) Betiğin yanındaki zip:      oyun.zip
+#       (ya da parçalar halinde:    oyun.zip.part-aa, oyun.zip.part-ab, ...)
+#    3) GitHub Releases:            .../releases/latest/download/oyun.zip
+#       (adres CS16_OYUN_URL ortam değişkeniyle değiştirilebilir)
+#  Zip ve Releases sadece oyun dosyaları henüz kurulu değilse kullanılır.
+#  Zip'in içinde valve ve cstrike en üstte ya da tek bir klasörün içinde olabilir.
+#  Sonradan eklemek için:  bash cs16-kur.sh --oyun-ekle /klasor_ya_da/oyun.zip
 #
 #  ÖNERİ: Betiği, "paketler/" (--indir ile) ve "oyun/" klasörlerini herkesin
 #  okuyabileceği bir yere (ör. ortak sgoinfre klasörü) koyun; her öğrenci
@@ -52,6 +54,8 @@ RELEASE_TAG="continuous"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG_DIR="$SCRIPT_DIR/paketler"
 LOCAL_GAME_SRC="$SCRIPT_DIR/oyun"
+LOCAL_GAME_ZIP="$SCRIPT_DIR/oyun.zip"
+GAME_ZIP_URL="${CS16_OYUN_URL:-https://github.com/muh4mmedemin/AutoCsSetup/releases/latest/download/oyun.zip}"
 USER_NAME="${USER:-$(id -un)}"
 
 # ----------------------------------------------------------------------------
@@ -67,7 +71,7 @@ tamam()  { echo "${C_G}[OK]${C_0} $*"; }
 uyari()  { echo "${C_Y}[UYARI]${C_0} $*" >&2; }
 hata()   { echo "${C_R}[HATA]${C_0} $*" >&2; exit 1; }
 
-yardim() { sed -n '2,44p' "${BASH_SOURCE[0]}" | sed 's/^#  \{0,1\}//'; exit 0; }
+yardim() { sed -n '2,46p' "${BASH_SOURCE[0]}" | sed 's/^#  \{0,1\}//'; exit 0; }
 
 # ----------------------------------------------------------------------------
 # Argümanlar
@@ -79,7 +83,7 @@ while [ $# -gt 0 ]; do
 		--guncelle)   ISLEM="guncelle" ;;
 		--kaldir)     ISLEM="kaldir" ;;
 		--oyun-ekle)  ISLEM="oyun"; OYUN_YOLU="${2:-}"; shift || true
-		              [ -n "$OYUN_YOLU" ] || hata "--oyun-ekle için klasör yolu verin." ;;
+		              [ -n "$OYUN_YOLU" ] || hata "--oyun-ekle için klasör ya da zip yolu verin." ;;
 		--hedef)      HEDEF="${2:-}"; shift || true
 		              [ -n "$HEDEF" ] || hata "--hedef için klasör yolu verin." ;;
 		-h|--yardim|--help) yardim ;;
@@ -236,9 +240,20 @@ oyun_kaynagi_bul() { # yol -> "valve|cstrike" (büyük/küçük harf duyarsız)
 	return 1
 }
 
+# kaynak -> hedef. Zip'ten açılan geçici dosyalarda sabit bağlantı kullanılır
+# (anında biter, ek yer kaplamaz); diğer durumlarda normal kopya.
+GECICI_KAYNAK=0
+klasor_kopyala() {
+	if [ "$GECICI_KAYNAK" = "1" ] && cp -alf "$1/." "$2/" 2>/dev/null; then
+		return 0
+	fi
+	cp -a "$1/." "$2/"
+}
+
 oyun_dosyalarini_ekle() { # kaynak_klasor
 	local src="$1" found="" v c sub
-	[ -d "$src" ] || hata "Klasör bulunamadı: $src"
+	if [ -f "$src" ]; then oyun_zipini_ac "$src"; return; fi
+	[ -d "$src" ] || hata "Klasör ya da zip bulunamadı: $src"
 	src="$(cd "$src" && pwd)"
 	if ! found="$(oyun_kaynagi_bul "$src")"; then
 		found=""
@@ -254,12 +269,65 @@ oyun_dosyalarini_ekle() { # kaynak_klasor
 
 	bilgi "Orijinal 'valve' kopyalanıyor (biraz sürebilir)..."
 	mkdir -p "$GAME_DIR/valve" "$GAME_DIR/cstrike"
-	cp -a "$v/." "$GAME_DIR/valve/"
+	klasor_kopyala "$v" "$GAME_DIR/valve"
 	bilgi "Orijinal 'cstrike' kopyalanıyor..."
-	cp -a "$c/." "$GAME_DIR/cstrike/"
+	klasor_kopyala "$c" "$GAME_DIR/cstrike"
 	# Orijinal dosyalar CS16Client kütüphanelerini ezmiş olabilir: istemciyi yeniden aç
 	tar xzf "$PKG_KEEP/$CLIENT_PKG" -C "$GAME_DIR"
 	tamam "Oyun dosyaları eklendi."
+}
+
+zip_ac() { # zip hedef_klasor
+	if command -v unzip >/dev/null 2>&1; then
+		unzip -q -o "$1" -d "$2"
+	elif command -v python3 >/dev/null 2>&1; then
+		python3 -m zipfile -e "$1" "$2"
+	elif command -v bsdtar >/dev/null 2>&1; then
+		bsdtar -xf "$1" -C "$2"
+	else
+		hata "Zip açmak için 'unzip' ya da 'python3' gerekli."
+	fi
+}
+
+oyun_zipini_ac() { # zip_dosyasi
+	local zip="$1" tmp
+	[ -f "$zip" ] || hata "Zip bulunamadı: $zip"
+	mkdir -p "$PREFIX"
+	tmp="$(mktemp -d "$PREFIX/.gecici.XXXXXX")"
+	bilgi "Oyun zip'i açılıyor: $zip (biraz sürebilir)..."
+	zip_ac "$zip" "$tmp" || { rm -rf "$tmp"; hata "Zip açılamadı (bozuk olabilir): $zip"; }
+	GECICI_KAYNAK=1
+	oyun_dosyalarini_ekle "$tmp"
+	GECICI_KAYNAK=0
+	rm -rf "$tmp"
+}
+
+# Betiğin yanındaki oyun.zip (ya da oyun.zip.part-* parçaları) varsa açar
+yerel_zip_ac() {
+	local parts
+	if [ -f "$LOCAL_GAME_ZIP" ]; then
+		oyun_zipini_ac "$LOCAL_GAME_ZIP"; return 0
+	fi
+	parts="$(ls "$LOCAL_GAME_ZIP".part-* 2>/dev/null | sort || true)"
+	[ -n "$parts" ] || return 1
+	bilgi "Zip parçaları birleştiriliyor..."
+	mkdir -p "$PKG_KEEP"
+	# shellcheck disable=SC2086
+	cat $parts > "$PKG_KEEP/oyun.zip"
+	oyun_zipini_ac "$PKG_KEEP/oyun.zip"
+	rm -f "$PKG_KEEP/oyun.zip"
+	return 0
+}
+
+# GitHub Releases'tan oyun.zip indirip açar
+uzak_zip_ac() {
+	mkdir -p "$PKG_KEEP"
+	if ! indir_dosya "$GAME_ZIP_URL" "$PKG_KEEP/oyun.zip"; then
+		uyari "Oyun zip'i indirilemedi: $GAME_ZIP_URL"
+		return 1
+	fi
+	oyun_zipini_ac "$PKG_KEEP/oyun.zip"
+	rm -f "$PKG_KEEP/oyun.zip"
 }
 
 oyun_dosyalari_var_mi() {
@@ -413,6 +481,8 @@ motoru_kur
 istemciyi_kur
 if oyun_kaynagi_bul "$LOCAL_GAME_SRC" >/dev/null 2>&1; then
 	oyun_dosyalarini_ekle "$LOCAL_GAME_SRC"
+elif ! oyun_dosyalari_var_mi; then
+	yerel_zip_ac || uzak_zip_ac || true
 fi
 baslaticiyi_yaz
 kisayollari_yaz
@@ -422,7 +492,7 @@ if oyun_dosyalari_var_mi; then
 	tamam "Kurulum tamamlandı! Yeni bir terminal açıp 'cs16' yazın (bu terminalde: $LAUNCHER)"
 else
 	uyari "Motor kuruldu ancak ORİJİNAL OYUN DOSYALARI henüz yok."
-	echo "  Steam'deki CS 1.6'nın 'valve' ve 'cstrike' klasörlerini içeren klasörü gösterin:"
-	echo "      bash $SCRIPT_DIR/$(basename "$0") --oyun-ekle /yol/klasor"
-	echo "  ya da betiğin yanına 'oyun/valve' ve 'oyun/cstrike' koyup betiği tekrar çalıştırın."
+	echo "  'valve' ve 'cstrike' klasörlerini içeren klasörü ya da zip'i gösterin:"
+	echo "      bash $SCRIPT_DIR/$(basename "$0") --oyun-ekle /yol/klasor_ya_da/oyun.zip"
+	echo "  ya da betiğin yanına 'oyun.zip' koyup betiği tekrar çalıştırın."
 fi
