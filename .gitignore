@@ -1,0 +1,4 @@
+# İndirilen paketler ve telif hakkı olan orijinal oyun dosyaları depoya eklenmez
+paketler/
+oyun/
+*.part
