@@ -57,6 +57,18 @@ Kurulumdan sonraki dizin yapısı:
 
 `--hedef` yerine `CS16_HEDEF=/yol` ortam değişkeni de kullanılabilir.
 
+## Paketler (motor ve istemci)
+
+Motor ve istemci paketleri bu reponun `paketler/` klasöründe durur:
+
+```
+paketler/xash3d-fwgs-linux-amd64.tar.gz
+paketler/CS16Client-Linux-x86_64.tar.gz
+```
+
+Repo klonlanıp `bash cs16-kur.sh` çalıştırıldığında bu dosyalar kurulur, internetten indirme yapılmaz.
+Sürümü değiştirmek için bu iki dosyayı aynı adlarla yenileriyle değiştirip repoya gönderin.
+
 ## Laboratuvar için önerilen kurulum
 
 1. Betiği herkesin okuyabildiği ortak bir klasöre koyun ve paketleri bir kez indirin:
