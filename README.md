@@ -60,15 +60,31 @@ Kurulumdan sonraki dizin yapısı:
 
 ## Paketler (motor ve istemci)
 
-Motor ve istemci paketleri bu reponun `paketler/` klasöründe durur:
+Motor ve istemci paketleri bu reponun [`paketler/`](paketler/) klasöründe durur. Repo klonlanıp
+`bash cs16-kur.sh` çalıştırıldığında bu dosyalar kurulur, internetten indirme yapılmaz.
+
+| Dosya | Kaynak | Derleme | Boyut |
+|---|---|---|---|
+| [`paketler/xash3d-fwgs-linux-amd64.tar.gz`](paketler/xash3d-fwgs-linux-amd64.tar.gz) | [FWGS/xash3d-fwgs](https://github.com/FWGS/xash3d-fwgs) `continuous` sürümü | commit [`f31b8c3`](https://github.com/FWGS/xash3d-fwgs/commit/f31b8c3) (10 Aralık 2026) | 27,3 MB |
+| [`paketler/CS16Client-Linux-x86_64.tar.gz`](paketler/CS16Client-Linux-x86_64.tar.gz) | [FWGS/cs16-client](https://github.com/FWGS/cs16-client) `continuous` sürümü | 7 Aralık 2026 derlemesi (muhtemelen commit [`78601ea`](https://github.com/FWGS/cs16-client/commit/78601ea)) | 26,3 MB |
+
+Motor commit'i paketin içindeki motor dosyasında yazıyor. İstemci paketinde commit bilgisi yok;
+paketteki dosya tarihi o commit'le aynı gün olduğu için "muhtemelen" diye belirtildi.
+
+SHA-256 özetleri (dosyaların değişmediğini doğrulamak için):
 
 ```
-paketler/xash3d-fwgs-linux-amd64.tar.gz
-paketler/CS16Client-Linux-x86_64.tar.gz
+384b533931e5e1e8d962c002c0cfa23ed69f6a452e6fd81e558897beebce9efa  xash3d-fwgs-linux-amd64.tar.gz
+609da5fde1a0e49b1081105413bdbde358861a5adc7a5c398fc243b8a732b33e  CS16Client-Linux-x86_64.tar.gz
 ```
 
-Repo klonlanıp `bash cs16-kur.sh` çalıştırıldığında bu dosyalar kurulur, internetten indirme yapılmaz.
-Sürümü değiştirmek için bu iki dosyayı aynı adlarla yenileriyle değiştirip repoya gönderin.
+```bash
+sha256sum paketler/*.tar.gz
+```
+
+Sürümü değiştirmek için bu iki dosyayı aynı adlarla yenileriyle değiştirip repoya gönderin ve bu tabloyu güncelleyin.
+`--indir` ve `--guncelle` seçenekleri FWGS'in en yeni `continuous` derlemesini indirir; bu tablodaki sürümü
+kullanmak için öğrencilere bu seçenekleri kullandırmayın.
 
 ## Oyun dosyaları
 
