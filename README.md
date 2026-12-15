@@ -166,4 +166,6 @@ Hiçbiri yoksa betik durur ve yolu `--hedef` ile vermenizi ister.
   ya da `~/.local/bin/cs16` yazın.
 - **"Orijinal oyun dosyaları eksik" hatası:** `bash cs16-kur.sh --oyun-ekle /klasor_ya_da/oyun.zip` ile `valve` ve `cstrike`
   klasörlerini içeren klasörü gösterin.
+- **Sunucu kurarken oyun çöküyor** (`engine.log` içinde `kullanici/filesystem_stdio.so: cannot open shared object file`):
+  Eski bir sürümle kurulmuştur. `bash cs16-kur.sh` komutunu tekrar çalıştırın; yeni başlatıcı bunu düzeltir.
 - **"sgoinfre klasörünüz bulunamadı":** `bash cs16-kur.sh --hedef /sizin/sgoinfre/yolunuz`

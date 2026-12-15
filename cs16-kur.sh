@@ -360,6 +360,9 @@ fi
 
 # Ayarlar, ekran görüntüleri, indirilen haritalar buraya yazılır (sgoinfre)
 mkdir -p "\$USER_DIR/cstrike"
+# Sunucu kütüphanesi (ReGameDLL) filesystem_stdio.so'yu sadece çalışma klasöründe
+# (motor onu USER_DIR yapar) arar; bulamazsa sunucu kurulurken çöker.
+ln -sf "\$ENGINE_DIR/filesystem_stdio.so" "\$USER_DIR/filesystem_stdio.so"
 export XASH3D_BASEDIR="\$USER_DIR"
 # Oyun dosyaları buradan okunur
 export XASH3D_RODIR="\$GAME_DIR"
